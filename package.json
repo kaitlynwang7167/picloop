@@ -1,0 +1,1 @@
+{"name":"picloop","version":"0.1.0","description":"Virtual photo booth: two friends join by link, greenscreen compositing, themed photobooth strips. Video is peer-to-peer; photos never leave the device.","main":"src/server.js","type":"commonjs","engines":{"node":">=22"},"scripts":{"start":"node src/server.js","test":"node --test test/*.test.js"},"license":"MIT"}
