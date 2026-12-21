@@ -1,4 +1,4 @@
-// Shared pure logic: themes, chroma key, strip layout. Used by browser + tests.
+// Shared pure logic: themes, chroma key, strip + booth layouts. Browser + tests.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.PicloopShared = factory();
@@ -48,5 +48,32 @@
     const w = dstW/scale, h = dstH/scale;
     return { sx:(srcW-w)/2, sy:(srcH-h)/2, sw:w, sh:h };
   }
-  return { THEMES, getTheme, chromaAlpha, applyChromaKey, stripLayout, coverCrop };
+
+  const PEER_COLORS = ['#ff9ebb','#6fbfff','#ffb59e','#8fd0a8'];
+  const CAPACITIES = [2,3,4];
+  function normalizeCapacity(capacity){
+    const n = Number(capacity);
+    return CAPACITIES.includes(n) ? n : 4;
+  }
+  function sanitizeName(name, slot=0){
+    const clean = String(name||'').replace(/[<>&"']/g,'').trim().slice(0,24);
+    return clean || ('bestie '+(slot+1));
+  }
+  // Adaptive booth layout inside the frame (caption strip reserved at bottom).
+  // 1 centered · 2 side-by-side · 3 two top + one bottom-center · 4 = 2x2 grid.
+  function boothLayout(count, width=960, height=640){
+    const n = Math.max(1, Math.min(4, Math.floor(count)||1));
+    const gap=12, x0=30, y0=30, w=width-60, h=height-150;
+    if(n===1){
+      const cw=Math.round(Math.min(w, h*1.25)/2)*2;
+      return [{x:Math.round(x0+(w-cw)/2), y:y0, w:cw, h}];
+    }
+    const cw=Math.round((w-gap)/2);
+    if(n===2) return [0,1].map(i=>({x:x0+i*(cw+gap), y:y0, w:cw, h}));
+    const ch=Math.round((h-gap)/2);
+    const top=[0,1].map(i=>({x:x0+i*(cw+gap), y:y0, w:cw, h:ch}));
+    if(n===3) return [...top, {x:Math.round(x0+(w-cw)/2), y:y0+ch+gap, w:cw, h:ch}];
+    return [...top, ...[0,1].map(i=>({x:x0+i*(cw+gap), y:y0+ch+gap, w:cw, h:ch}))];
+  }
+  return { THEMES, getTheme, chromaAlpha, applyChromaKey, stripLayout, coverCrop, PEER_COLORS, CAPACITIES, normalizeCapacity, sanitizeName, boothLayout };
 });

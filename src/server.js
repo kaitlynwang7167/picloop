@@ -28,29 +28,36 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='GET'&&p==='/metrics') return json(res,200,{...metrics,...rooms.stats(),uptimeSeconds:Math.round((Date.now()-started)/1000)});
     if(req.method==='POST'&&p==='/rooms'){
       if(rateLimited(ip)){ metrics.rateLimited++; res.setHeader('retry-after','6'); return json(res,429,{error:'rate_limited'}); }
-      const room=rooms.create(); metrics.roomsCreated++; log('room_created',{code:room.code});
-      return json(res,201,{code:room.code,expiresAt:room.expiresAt});
+      const b=await body(req);
+      if(b.capacity!==undefined && ![2,3,4].includes(Number(b.capacity)))
+        return json(res,400,{error:'capacity_must_be_2_3_or_4'});
+      const room=rooms.create({capacity:b.capacity}); metrics.roomsCreated++;
+      log('room_created',{code:room.code,capacity:room.capacity});
+      return json(res,201,{code:room.code,capacity:room.capacity,expiresAt:room.expiresAt});
     }
     const m=p.match(/^\/rooms\/([A-Za-z0-9]{6})\/(join|signal|events|leave)$/);
     if(m){
       const code=m[1].toUpperCase(), action=m[2];
       if(req.method==='POST'&&action==='join'){
-        const r=rooms.join(code);
-        if(r.error) return json(res,r.error==='full'?409:404,{error:r.error});
-        metrics.joins++; log('peer_joined',{code,first:r.isFirst});
-        rooms.signal(code,r.peer.id,{type:'peer-joined'});
-        return json(res,200,{code,peerId:r.peer.id,isFirst:r.isFirst});
+        const b=await body(req);
+        const r=rooms.join(code,{name:b.name});
+        if(r.error) return json(res,r.error==='full'?409:404,{error:r.error,capacity:r.capacity});
+        metrics.joins++; log('peer_joined',{code,slot:r.peer.slot,capacity:r.capacity});
+        const me={id:r.peer.id,name:r.peer.name,color:r.peer.color,slot:r.peer.slot};
+        rooms.signal(code,r.peer.id,{type:'peer-joined',peer:me});
+        return json(res,200,{code,peerId:r.peer.id,name:me.name,color:me.color,slot:me.slot,
+          capacity:r.capacity,peers:r.peers,isFirst:r.isFirst});
       }
       if(req.method==='POST'&&action==='signal'){
         const b=await body(req);
         if(!b.from||!b.type) return json(res,400,{error:'from_and_type_required'});
-        const r=rooms.signal(code,b.from,{type:b.type,to:b.to,payload:b.payload});
+        const r=rooms.signal(code,b.from,{type:b.type,to:b.to,payload:b.payload,peer:b.peer});
         if(r.error) return json(res,404,{error:r.error});
         metrics.signals++; return json(res,200,{delivered:r.delivered});
       }
       if(req.method==='POST'&&action==='leave'){
-        const b=await body(req); rooms.leave(code,b.peerId);
-        return json(res,200,{ok:true});
+        const b=await body(req); const r=rooms.leave(code,b.peerId); // broadcasts peer-left
+        return json(res,200,{ok:r.ok});
       }
       if(req.method==='GET'&&action==='events'){
         const peerId=url.searchParams.get('peer');
