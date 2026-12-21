@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Picloop — virtual photo booth with your bestie</title>
+<style>
+:root{--blue:#6fbfff;--pink:#ff9ebb;--pink-soft:#ffd1dc;--bg:#d9eefb;--navy:#173a5e;--ink:#24425f;--muted:#6b87a3}
+*{box-sizing:border-box}body{margin:0;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;background:linear-gradient(180deg,var(--bg),#eef7fe 55%,#fff5f8);color:var(--ink);min-height:100vh}
+header{text-align:center;padding:30px 16px 4px}.logo{font-size:42px;font-weight:800;letter-spacing:-.5px}
+.logo .a{color:var(--blue)}.logo .b{color:var(--pink)}.bow{height:.72em;width:auto;vertical-align:-.06em;margin-left:.08em}
+.tag{color:var(--muted);margin-top:2px}main{max-width:960px;margin:0 auto;padding:16px 16px 60px}
+.card{background:#fff;border-radius:24px;padding:20px;box-shadow:0 10px 30px rgba(23,58,94,.10);margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:0;border-radius:999px;padding:12px 22px;font:inherit;font-weight:800;cursor:pointer;background:var(--pink);color:#fff;box-shadow:0 6px 16px rgba(255,158,187,.45)}
+button.secondary{background:var(--navy);box-shadow:none}button.ghost{background:var(--bg);color:var(--navy);box-shadow:none}
+button:disabled{opacity:.5;cursor:default}input,select{padding:11px 14px;border:2px solid #bfe3f7;border-radius:14px;font:inherit;font-weight:700;color:var(--navy)}
+canvas#booth{width:100%;height:auto;border-radius:18px;display:block;background:#fff}
+.themes{display:flex;gap:8px;flex-wrap:wrap}.themes button{background:var(--bg);color:var(--navy);box-shadow:none;padding:9px 16px}
+.themes button.on{background:var(--pink-soft);outline:2px solid var(--pink)}
+label{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.hint{color:var(--muted);font-size:13px;line-height:1.5}.code{font-size:26px;font-weight:800;letter-spacing:.18em;color:var(--navy)}
+#stripWrap img{max-width:260px;width:100%;border-radius:12px;box-shadow:0 10px 30px rgba(23,58,94,.18)}
+video{display:none}.count{font-size:15px;font-weight:800;color:var(--pink)}
+</style></head><body>
+<header><div class="logo"><span class="a">pic</span><span class="b">loop</span><svg class="bow" viewBox="0 0 64 44" aria-hidden="true" fill="none" stroke="#ff8fab" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M30 19 C20 6 7 7 8 15 C9 23 22 23 30 20"/><path d="M34 19 C44 6 57 7 56 15 C55 23 42 23 34 20"/><path d="M29 22 L24 36"/><path d="M35 22 L40 36"/><circle cx="32" cy="19" r="3.6" fill="#ffd1dc"/></svg></div>
+<div class="tag">virtual photo booth with your bestie, wherever you both are ♡</div></header>
+<main>
+<div class="card"><div class="row">
+<button id="createBtn">Create room</button>
+<input id="joinCode" placeholder="ROOM CODE" maxlength="6" style="text-transform:uppercase;width:150px">
+<button id="joinBtn" class="secondary">Join</button>
+<span id="roomInfo" class="hint"></span></div>
+<p class="hint">Share the room code or link with one friend. Video goes peer-to-peer (WebRTC) — the server only relays the handshake. Photos are made on your device and only download when you tap save.</p></div>
+
+<div class="card"><label>Theme</label><div class="themes" id="themes" style="margin:8px 0 14px"></div>
+<canvas id="booth" width="960" height="640"></canvas>
+<div class="row" style="margin-top:14px">
+<button id="stripBtn">📸 4-shot strip</button>
+<button id="singleBtn" class="secondary">Single shot</button>
+<span class="count" id="count"></span></div></div>
+
+<div class="card"><div class="row">
+<div><label>Background mode</label><br><select id="mode">
+<option value="none">No key (real background)</option>
+<option value="chroma">Greenscreen (chroma key)</option></select></div>
+<div><label>Key tolerance <span id="tolVal">60</span></label><br>
+<input id="tol" type="range" min="10" max="140" value="60"></div>
+<div><label>Demo buddy photo</label><br><input id="upload" type="file" accept="image/*"></div>
+</div>
+<p class="hint">Greenscreen mode keys out a green backdrop and composites you over the theme. No green screen? True background removal needs an on-device segmentation model (e.g. MediaPipe Selfie Segmentation) — planned, not faked. Until a friend joins, the right panel is a clearly-labeled animated demo buddy (or your uploaded photo) so you can test solo.</p></div>
+
+<div class="card" id="stripWrap" style="display:none"><label>Your strip</label>
+<div class="row" style="margin-top:10px;align-items:flex-start"><img id="stripImg" alt="photobooth strip">
+<div><button id="downloadBtn">Download PNG</button><br><br>
+<button id="retakeBtn" class="ghost">Retake</button></div></div></div>
+</main>
+<video id="localVideo" autoplay muted playsinline></video>
+<video id="remoteVideo" autoplay playsinline></video>
+<script src="/shared.js"></script><script src="/app.js"></script>
+</body></html>
